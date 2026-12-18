@@ -10,9 +10,25 @@ npm run build    # production build → dist/
 npm run preview  # serve the build at http://localhost:4173/astro-port/
 ```
 
+## Tests
+
+```bash
+npx playwright install chromium   # once
+npm run build && npx playwright test
+```
+
+The tests in `tests/` run against the production build: every sector on desktop, phone and landscape, private projects without links, the text fallback, the resume download, and WCAG A/AA checks in both color themes. They block the contact form's service, so they never send a message.
+
 ## Deployment
 
 The site is live at **https://drew-1618.github.io/astro-port/**. Every push to `main` triggers `.github/workflows/deploy.yml`, which builds the site and publishes it to GitHub Pages, usually within a couple of minutes. You can follow progress in the repo's **Actions** tab.
+
+The contact form needs a [Web3Forms](https://web3forms.com) access key, read from `VITE_WEB3FORMS_KEY` at build time:
+
+- **Live site:** GitHub repo → Settings → Secrets and variables → Actions → New repository secret, named `VITE_WEB3FORMS_KEY`. Set it before deploying.
+- **Local:** put `VITE_WEB3FORMS_KEY=...` in `.env.local` (git-ignored).
+
+Without a key, Transmit opens the visitor's mail app instead. The key still appears in the public JavaScript, as any browser-side form key does, so the secret only keeps it out of the repo. Formspree also works: set `contact: { provider: 'formspree', key: ... }` in `portfolioData.js`.
 
 Production builds use the base path `/astro-port/` (set in `vite.config.js`). If you rename the repo or move the site to a custom domain, update `base` there.
 
@@ -45,9 +61,17 @@ All content lives in **`src/data/portfolioData.js`**. You never need to edit a c
 - If a constellation runs out of named stars, any extra items get a seeded spot near its center.
 - Catalog stars that no item uses are still drawn, dimmer and not clickable, so each constellation stays complete.
 
-### Still to fill in
-- `profile.contact.key`: lets the contact form deliver messages straight to your inbox. Get a free access key at [web3forms.com](https://web3forms.com) by entering your email; the key arrives by email. Paste it in as `contact: { provider: 'web3forms', key: '...' }`. Formspree works too: `{ provider: 'formspree', key: '<form id>' }`. The key is safe to publish, since it can only send mail to you. Until a key is set, Transmit opens the visitor's mail app instead.
-- `projects[].repo` / `projects[].demo`: once you add a URL, the button appears in the Observation Log.
+### Projects
+
+- `featured: true` puts a project in the main list. The rest go under "More projects".
+- `repo` / `demo`: each button appears only if its URL is set. Leave both as `null` for private work and use `note` to say why, such as "Private repo, details on request".
+
+### Resume
+
+The download is `public/Andrew_Johnson_Resume.pdf`, a copy with no phone number. A resume saved in the repo root as `Andrew_Johnson_Resume.pdf` is git-ignored, so the version with a phone number stays off GitHub. Remove the number from the PDF's text (not just cover it up) before replacing the public copy.
+
+### Astrophotos
+
 - `astrophotos`: real captures live in `public/astro/` (full size, max 2400px) and `public/astro/thumbs/` (800px). Keep originals in the git-ignored `AstroPhotos/` folder. Gear and integration details are filled in only where the photo's EXIF data recorded them; fill in the rest (telescope, mount, sub counts, dates) and they'll appear automatically.
 
   To add a photo:
@@ -63,10 +87,14 @@ All content lives in **`src/data/portfolioData.js`**. You never need to edit a c
 src/data/portfolioData.js         content + sector definitions
 src/data/skyCatalog.js            real stars, stick figures and nebulae for the five constellations
 src/lib/celestial.js              RA/Dec → 3D sky, star assignment, camera poses, sidereal time
+src/lib/webgl.js                  WebGL 2 check for the text fallback
+src/lib/motion.js                 prefers-reduced-motion check
 src/lib/theme.js                  CSS theme tokens → THREE.Color
 src/lib/useAmbientAudio.js        WebAudio ambience + slew chirp
 src/components/StarfieldCanvas.jsx    R3F scene
 src/components/starfield/*        background stars (shader), nebulae, sector clusters, camera rig (GSAP)
+src/components/PlainPage.jsx      the whole site as one text page
+src/components/CanvasBoundary.jsx switches to PlainPage if the 3D scene crashes
 src/components/HudOverlay.jsx     header/footer telemetry, nav dock, reticle, toggles
 src/components/SectorPanel.jsx    sector drawer (bottom sheet on mobile)
 src/components/sections/*         projects, experience, skills, education
@@ -74,6 +102,10 @@ src/components/GallerySection.jsx astrophotography grid
 src/components/ObservationModal.jsx   shared detail modal (project / role / photo)
 src/components/TransmissionTerminal.jsx   contact form (direct send via src/lib/sendMessage.js, mailto fallback)
 ```
+
+## Text fallback and reduced motion
+
+The 3D code loads after the rest of the page. If the browser has no WebGL 2, or the scene crashes, visitors get `PlainPage`: the same content as a normal scrolling page. Add `#text` to the URL to open it directly. With "reduce motion" turned on in the system settings, the sky stops twinkling and drifting.
 
 ## Theming
 
@@ -103,5 +135,5 @@ Navigation works like a planetarium or telescope (`src/components/starfield/Came
 - **Swipe left/right in a detail view (touch):** previous / next entry.
 - Clicking a sector, a star or Recenter moves the camera to that view, undoing any manual zoom or drag.
 
-- `Esc` closes the modal. With no modal open, it closes the sector panel and returns to the all-sky view.
+- `Esc` closes the modal. With no modal open, it closes the sector panel and leaves the camera where it is.
 - `←` / `→` step through entries while the modal is open.
