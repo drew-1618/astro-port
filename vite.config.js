@@ -7,14 +7,7 @@ export default defineConfig(({ command, isPreview }) => ({
   base: command === 'build' || isPreview ? '/astro-port/' : '/',
   plugins: [react()],
   build: {
-    chunkSizeWarningLimit: 1600,
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          three: ['three'],
-          r3f: ['@react-three/fiber', '@react-three/drei'],
-        },
-      },
-    },
+    // The 3D scene chunk (three.js) is big, but it is loaded lazily.
+    chunkSizeWarningLimit: 1200,
   },
 }));

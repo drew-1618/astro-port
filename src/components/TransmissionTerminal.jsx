@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Github, Linkedin, Loader2, Mail, Send } from 'lucide-react';
+import { FileText, Github, Linkedin, Loader2, Mail, Send } from 'lucide-react';
 import StarChip from './ui/StarChip';
 import { canSendDirectly, sendMessage } from '../lib/sendMessage';
 
@@ -67,13 +67,14 @@ export default function TransmissionTerminal({ profile, highlighted }) {
 
   const links = [
     { href: `mailto:${profile.email}`, label: 'Email', icon: Mail },
+    profile.resume && { href: profile.resume, label: 'Resume', icon: FileText, newTab: true },
     profile.links.linkedin && { href: profile.links.linkedin, label: 'LinkedIn', icon: Linkedin },
     profile.links.github && { href: profile.links.github, label: 'GitHub', icon: Github },
   ].filter(Boolean);
 
   const field =
     // 16px text below desktop: iOS Safari zooms the page when focusing inputs smaller than that.
-    'w-full rounded-sm border border-line/20 bg-bg/70 px-2.5 py-2 font-mono text-base text-ink lg:text-sm placeholder:text-muted/60 focus:border-accent/70 focus:outline-none';
+    'w-full rounded-sm border border-line/20 bg-bg/70 px-2.5 py-2 font-mono text-base text-ink lg:text-sm placeholder:text-muted/60 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/60';
 
   return (
     <section
@@ -143,8 +144,8 @@ export default function TransmissionTerminal({ profile, highlighted }) {
       </form>
 
       <div className="mt-4 flex flex-wrap gap-2">
-        {links.map(({ href, label, icon: Icon }) => (
-          <a key={label} href={href} target={href.startsWith('http') ? '_blank' : undefined} rel="noreferrer" className="hud-btn">
+        {links.map(({ href, label, icon: Icon, newTab }) => (
+          <a key={label} href={href} target={newTab || href.startsWith('http') ? '_blank' : undefined} rel="noreferrer" className="hud-btn">
             <Icon size={13} aria-hidden /> {label}
           </a>
         ))}

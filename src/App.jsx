@@ -1,15 +1,20 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, ChevronDown, ChevronUp, MapPin, RadioTower } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, ChevronDown, ChevronUp, FileText, MapPin, RadioTower } from 'lucide-react';
 import * as data from './data/portfolioData';
 import { buildSky, homePose, itemPose, sectorPose } from './lib/celestial';
 import { constellations, contextConstellations } from './data/skyCatalog';
 import { SkyContext } from './lib/skyContext';
 import { DESKTOP_QUERY, useLayout, useMediaQuery, useViewport, viewportInsets } from './lib/layout';
 import { useAmbientAudio } from './lib/useAmbientAudio';
-import StarfieldCanvas from './components/StarfieldCanvas';
+import { webglAvailable } from './lib/webgl';
+import CanvasBoundary from './components/CanvasBoundary';
+import PlainPage from './components/PlainPage';
 import HudOverlay from './components/HudOverlay';
 import SectorPanel from './components/SectorPanel';
 import ObservationModal from './components/ObservationModal';
+
+// The 3D scene is by far the heaviest code, so it loads after the text is on screen.
+const StarfieldCanvas = lazy(() => import('./components/StarfieldCanvas'));
 
 const { profile, sectors, collections, sectorItems, itemLabel } = data;
 const THEME_KEY = 'astro-port:theme';
@@ -36,12 +41,13 @@ function WelcomeCard({ collapsed, onToggle, onBegin, onComms, touch }) {
         type="button"
         onClick={onToggle}
         aria-expanded="false"
-        aria-label={`About ${profile.name}`}
         data-occluder
         className="glass reticle pointer-events-auto fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom)+0.75rem)] left-3 z-20 flex touch-manipulation items-center gap-2.5 rounded-full py-1.5 pl-1.5 pr-3.5 transition-colors hover:border-accent/50 active:bg-accent/10 lg:bottom-20 lg:left-auto lg:right-6 land:bottom-2 land:left-auto land:right-[max(0.5rem,env(safe-area-inset-right))]"
       >
-        <span className="grid h-8 w-8 place-items-center rounded-full border border-accent/50 font-mono text-xs font-bold text-accent">{profile.initials}</span>
-        <span className="font-mono text-xs uppercase tracking-[0.14em] text-ink/80">About</span>
+        <span aria-hidden className="grid h-8 w-8 place-items-center rounded-full border border-accent/50 font-mono text-xs font-bold text-accent">{profile.initials}</span>
+        <span className="font-mono text-xs uppercase tracking-[0.14em] text-ink/80">
+          About<span className="sr-only"> {profile.name}</span>
+        </span>
         <ChevronUp size={14} aria-hidden className="text-muted" />
       </button>
     );
@@ -60,7 +66,7 @@ function WelcomeCard({ collapsed, onToggle, onBegin, onComms, touch }) {
           <ChevronDown size={15} aria-hidden />
         </button>
       </div>
-      <h1 className="text-lg font-semibold text-ink sm:text-xl land:text-base">{profile.name}</h1>
+      <h2 className="text-lg font-semibold text-ink sm:text-xl land:text-base">{profile.name}</h2>
       <p className="flex items-center gap-1 font-mono text-[13px] text-muted">
         <MapPin size={12} aria-hidden /> {profile.location}
       </p>
@@ -85,14 +91,20 @@ function WelcomeCard({ collapsed, onToggle, onBegin, onComms, touch }) {
           ? 'Tap a sector or any star to inspect it. Drag to look around, pinch to zoom.'
           : 'Pick a sector to slew the mount, or click any star to inspect it. Drag or use the arrow keys to look around, scroll to zoom.'}
       </p>
-      <div className="mt-3 flex gap-2 land:mt-2">
+      <div className="mt-3 flex flex-wrap gap-2 land:mt-2">
         <button type="button" onClick={onBegin} className="hud-btn flex-1 border-accent/60 text-accent hover:bg-accent/10 sm:flex-none">
           Begin survey <ArrowRight size={13} aria-hidden />
         </button>
         <button type="button" onClick={onComms} className="hud-btn flex-1 sm:flex-none">
           <RadioTower size={13} aria-hidden /> Open comms
         </button>
+        <a href={profile.resume} target="_blank" rel="noreferrer" className="hud-btn flex-1 sm:flex-none">
+          <FileText size={13} aria-hidden /> Resume
+        </a>
       </div>
+      <a href="#text" className="focus-ring mt-2 inline-flex min-h-[32px] items-center text-[13px] text-muted underline underline-offset-4 hover:text-accent land:mt-1">
+        Read as a plain text page
+      </a>
     </section>
   );
 }
@@ -110,7 +122,27 @@ function readWelcomeCollapsed() {
   return !window.matchMedia(DESKTOP_QUERY).matches;
 }
 
+/*
+ * The starmap needs WebGL 2. Without it, if the scene fails to start, or when
+ * the visitor asks for the text version (#text), the same content is shown as
+ * an ordinary scrolling page instead.
+ */
 export default function App() {
+  const [supported, setSupported] = useState(webglAvailable);
+  const [textMode, setTextMode] = useState(() => window.location.hash === '#text');
+  const onSceneError = useCallback(() => setSupported(false), []);
+
+  useEffect(() => {
+    const onHash = () => setTextMode(window.location.hash === '#text');
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  if (!supported || textMode) return <PlainPage data={data} canShowSky={supported} />;
+  return <Observatory onSceneError={onSceneError} />;
+}
+
+function Observatory({ onSceneError }) {
   const [theme, setTheme] = useState(readStoredTheme);
   const [activeSectorId, setActiveSectorId] = useState(null);
   const [focused, setFocused] = useState(null); // { sectorId, itemId }
@@ -294,71 +326,78 @@ export default function App() {
 
   return (
     <SkyContext.Provider value={sky}>
-      <StarfieldCanvas
-        theme={theme}
-        sectors={sectors}
-        sky={sky}
-        activeSectorId={activeSectorId}
-        focusedItemId={focused?.itemId ?? null}
-        pose={pose}
-        reducedMotion={reducedMotion}
-        cameraRef={cameraRef}
-        onSelectSector={selectSector}
-        onSelectItem={selectItem}
-        onSlewChange={setSlewing}
-      />
+      <CanvasBoundary onError={onSceneError}>
+        <Suspense fallback={null}>
+          <StarfieldCanvas
+            theme={theme}
+            sectors={sectors}
+            sky={sky}
+            activeSectorId={activeSectorId}
+            focusedItemId={focused?.itemId ?? null}
+            pose={pose}
+            reducedMotion={reducedMotion}
+            cameraRef={cameraRef}
+            onSelectSector={selectSector}
+            onSelectItem={selectItem}
+            onSlewChange={setSlewing}
+          />
+        </Suspense>
+      </CanvasBoundary>
       <div className="viewport-vignette" aria-hidden />
 
-      <HudOverlay
-        profile={profile}
-        sectors={sectors}
-        activeSectorId={activeSectorId}
-        targetLabel={targetLabel}
-        targetPoint={pose.target}
-        fields={sky.fields}
-        slewing={slewing}
-        redMode={theme === 'red'}
-        audioOn={audio.enabled}
-        cameraRef={cameraRef}
-        showReticle={layout === 'desktop' || !activeSector}
-        onToggleRed={() => setTheme((t) => (t === 'red' ? 'sky' : 'red'))}
-        onToggleAudio={audio.toggle}
-        onRecenter={recenter}
-        onSelectSector={selectSector}
-      />
-
-      {!activeSector && (
-        <WelcomeCard
-          collapsed={welcomeCollapsed}
-          onToggle={toggleWelcome}
-          touch={touch}
-          onBegin={() => selectSector(sectors[0].id)}
-          onComms={() => selectItem('epsilon', 'comms')}
+      <main>
+        <h1 className="sr-only">{profile.name}, software engineering portfolio</h1>
+        <HudOverlay
+          profile={profile}
+          sectors={sectors}
+          activeSectorId={activeSectorId}
+          targetLabel={targetLabel}
+          targetPoint={pose.target}
+          fields={sky.fields}
+          slewing={slewing}
+          redMode={theme === 'red'}
+          audioOn={audio.enabled}
+          cameraRef={cameraRef}
+          showReticle={layout === 'desktop' || !activeSector}
+          onToggleRed={() => setTheme((t) => (t === 'red' ? 'sky' : 'red'))}
+          onToggleAudio={audio.toggle}
+          onRecenter={recenter}
+          onSelectSector={selectSector}
         />
-      )}
 
-      {activeSector && (
-        <SectorPanel
-          sector={activeSector}
-          data={{ ...collections, profile }}
-          highlightId={highlightId}
-          collapsed={layout === 'mobile' && sheetCollapsed}
-          onCollapsedChange={setSheetCollapsed}
-          onOpen={openFromPanel}
-          onLocate={locateFromPanel}
-          onClose={closePanel}
-        />
-      )}
+        {!activeSector && (
+          <WelcomeCard
+            collapsed={welcomeCollapsed}
+            onToggle={toggleWelcome}
+            touch={touch}
+            onBegin={() => selectSector(sectors[0].id)}
+            onComms={() => selectItem('epsilon', 'comms')}
+          />
+        )}
 
-      {modalItem && (
-        <ObservationModal
-          kind={modal.kind}
-          item={modalItem}
-          items={modalItems}
-          onClose={closeModal}
-          onNavigate={navigateModal}
-        />
-      )}
+        {activeSector && (
+          <SectorPanel
+            sector={activeSector}
+            data={{ ...collections, profile }}
+            highlightId={highlightId}
+            collapsed={layout === 'mobile' && sheetCollapsed}
+            onCollapsedChange={setSheetCollapsed}
+            onOpen={openFromPanel}
+            onLocate={locateFromPanel}
+            onClose={closePanel}
+          />
+        )}
+
+        {modalItem && (
+          <ObservationModal
+            kind={modal.kind}
+            item={modalItem}
+            items={modalItems}
+            onClose={closeModal}
+            onNavigate={navigateModal}
+          />
+        )}
+      </main>
     </SkyContext.Provider>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { reducedMotion } from '../../lib/motion';
 import { mulberry32 } from '../../lib/celestial';
 
 // Fewer points on touch devices (phones/tablets) to keep frame times low.
@@ -133,7 +134,7 @@ export default function BackgroundStars({ colors }) {
   useEffect(() => () => geometry.dispose(), [geometry]);
 
   useFrame(({ camera }, delta) => {
-    uniforms.uTime.value += delta;
+    if (!reducedMotion()) uniforms.uTime.value += delta;
     // 0 at ≥55° FOV (no faint stars) → 1 at ≤8° (all of them).
     uniforms.uReveal.value = THREE.MathUtils.clamp((55 - camera.fov) / 47, 0, 1);
   });

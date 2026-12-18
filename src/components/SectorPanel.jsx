@@ -8,6 +8,7 @@ import ExperienceSection from './sections/ExperienceSection';
 import SkillsSection from './sections/SkillsSection';
 import OriginsSection from './sections/OriginsSection';
 import GallerySection from './GallerySection';
+import { reducedMotion } from '../lib/motion';
 
 /*
  * Drawer listing the active sector's content.
@@ -33,7 +34,7 @@ export default function SectorPanel({ sector, data, highlightId, collapsed, onCo
     // Wait a frame so an expanding sheet has its full height before scrolling.
     const id = requestAnimationFrame(() => {
       const el = scrollRef.current?.querySelector(`#item-${CSS.escape(highlightId)}`);
-      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      el?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
     });
     return () => cancelAnimationFrame(id);
   }, [highlightId, onCollapsedChange]);
@@ -72,7 +73,7 @@ export default function SectorPanel({ sector, data, highlightId, collapsed, onCo
           onClick={() => onCollapsedChange(!collapsed)}
           aria-label={collapsed ? 'Expand panel' : 'Collapse panel'}
           aria-expanded={!collapsed}
-          className="flex w-full justify-center pb-1 pt-2 lg:hidden land:hidden"
+          className="focus-ring flex w-full justify-center pb-1 pt-2 lg:hidden land:hidden"
         >
           <span aria-hidden className="h-1 w-10 rounded-full bg-muted/50" />
         </button>

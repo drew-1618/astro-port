@@ -1,7 +1,8 @@
 /*
  * Sends a contact-form message straight to the site owner's inbox through a
  * form-to-email service (GitHub Pages is static, so there's no server of our
- * own). Configure `profile.contact` in portfolioData.js:
+ * own). Set up by `profile.contact` in portfolioData.js, which takes the key
+ * from the VITE_WEB3FORMS_KEY environment variable:
  *
  *   { provider: 'web3forms', key: '<access key>' }  → https://web3forms.com
  *   { provider: 'formspree', key: '<form id>' }     → https://formspree.io

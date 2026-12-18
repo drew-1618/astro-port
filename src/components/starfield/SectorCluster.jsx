@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html, Line } from '@react-three/drei';
 import * as THREE from 'three';
+import { reducedMotion } from '../../lib/motion';
 import { itemLabel } from '../../data/portfolioData';
 import { getGlowTexture, getRingTexture } from './textures';
 
@@ -49,7 +50,7 @@ function ItemStar({ star, colors, sectorActive, focused, showLabel, onSelect }) 
   useEffect(() => () => hovered && setCursor('auto'), [hovered]);
 
   useFrame(({ clock, camera }) => {
-    const t = clock.getElapsedTime();
+    const t = reducedMotion() ? 0 : clock.getElapsedTime();
     const k = fovScale(camera);
     if (haloRef.current) {
       const pulse = 1 + Math.sin(t * 1.4 + phase) * 0.06;

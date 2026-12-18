@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { reducedMotion } from '../../lib/motion';
 import { mulberry32, raDecToDirection } from '../../lib/celestial';
 import { getNebulaTextures } from './textures';
 
@@ -50,6 +51,7 @@ export default function Nebula({ glows, colors }) {
   }, [glows, textures]);
 
   useFrame((_, delta) => {
+    if (reducedMotion()) return;
     groupRef.current?.children.forEach((sprite, i) => {
       sprite.material.rotation += clouds[i].spin * delta;
     });

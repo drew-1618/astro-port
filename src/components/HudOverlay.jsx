@@ -139,15 +139,15 @@ export default function HudOverlay({
 
   const toggles = (
     <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
-      <button type="button" className="hud-btn min-w-[36px] px-1.5 sm:min-w-[40px] sm:px-2 xl:px-3" aria-pressed={audioOn} onClick={onToggleAudio} title="Ambient audio" aria-label="Ambient audio">
+      <button type="button" className="hud-btn min-w-[36px] px-1.5 sm:min-w-[40px] sm:px-2 xl:px-3" aria-pressed={audioOn} onClick={onToggleAudio} title="Ambient audio" aria-label="Audio: ambient sound">
         {audioOn ? <Volume2 size={16} aria-hidden /> : <VolumeX size={16} aria-hidden />}
         <span className="hidden xl:inline">Audio</span>
       </button>
-      <button type="button" className="hud-btn min-w-[36px] px-1.5 sm:min-w-[40px] sm:px-2 xl:px-3" aria-pressed={redMode} onClick={onToggleRed} title="Dark-sky red filter" aria-label="Dark-sky red filter">
+      <button type="button" className="hud-btn min-w-[36px] px-1.5 sm:min-w-[40px] sm:px-2 xl:px-3" aria-pressed={redMode} onClick={onToggleRed} title="Dark-sky red filter" aria-label="Red filter for dark skies">
         {redMode ? <Eye size={16} aria-hidden /> : <Moon size={16} aria-hidden />}
         <span className="hidden xl:inline">Red filter</span>
       </button>
-      <button type="button" className="hud-btn min-w-[36px] px-1.5 sm:min-w-[40px] sm:px-2 xl:px-3" onClick={onRecenter} title="Recenter camera" aria-label="Recenter camera">
+      <button type="button" className="hud-btn min-w-[36px] px-1.5 sm:min-w-[40px] sm:px-2 xl:px-3" onClick={onRecenter} title="Recenter camera" aria-label="Recenter the view">
         <LocateFixed size={16} aria-hidden />
         <span className="hidden xl:inline">Recenter</span>
       </button>
@@ -159,7 +159,7 @@ export default function HudOverlay({
       {/* Header */}
       <header data-occluder className="pointer-events-auto absolute inset-x-0 top-0 border-b border-line/10 bg-gradient-to-b from-bg/95 to-bg/60 px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur-[2px] lg:px-4 lg:py-3 land:py-1.5 land:pl-[max(0.75rem,env(safe-area-inset-left))] land:pr-[max(0.75rem,env(safe-area-inset-right))]">
         <div className="flex items-center justify-between gap-3">
-          <button type="button" onClick={onRecenter} className="focus-ring flex min-w-0 items-center gap-2.5 text-left lg:gap-3" aria-label="Recenter to all-sky view">
+          <button type="button" onClick={onRecenter} className="focus-ring flex min-w-0 items-center gap-2.5 text-left lg:gap-3" title="Recenter to all-sky view">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-accent/50 text-xs font-bold text-accent land:h-7 land:w-7">
               {profile.initials}
             </span>
@@ -222,7 +222,7 @@ export default function HudOverlay({
             >
               <Icon size={16} aria-hidden className={active ? 'text-accent' : 'text-muted group-hover:text-accent'} />
               <span className="min-w-0">
-                <span className={`block text-xs uppercase tracking-[0.16em] ${active ? 'text-accent' : 'text-muted'}`}>{s.name}</span>
+                <span className={`block text-xs uppercase tracking-[0.16em] ${active ? 'text-accent' : 'text-muted'}`}>{s.short}</span>
                 <span className="block truncate font-sans text-sm text-ink">{s.subtitle}</span>
               </span>
             </button>
@@ -244,7 +244,7 @@ export default function HudOverlay({
               key={s.id}
               type="button"
               aria-pressed={active}
-              aria-label={`${s.name}: ${s.subtitle}`}
+              aria-label={`${s.short}, ${s.name}`}
               title={s.short}
               onClick={() => onSelectSector(s.id)}
               className={`glass focus-ring grid h-11 w-11 touch-manipulation place-items-center rounded-sm transition-colors active:bg-accent/10 ${
@@ -271,9 +271,9 @@ export default function HudOverlay({
               key={s.id}
               type="button"
               aria-pressed={active}
-              aria-label={`${s.name}: ${s.subtitle}`}
+              aria-label={`${s.short}, ${s.name}`}
               onClick={() => onSelectSector(s.id)}
-              className={`relative flex h-14 touch-manipulation flex-col items-center justify-center gap-1 transition-colors active:bg-accent/10 ${
+              className={`focus-ring relative flex h-14 touch-manipulation flex-col items-center justify-center gap-1 transition-colors active:bg-accent/10 ${
                 active ? 'text-accent' : 'text-muted'
               }`}
             >
