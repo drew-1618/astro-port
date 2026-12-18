@@ -4,3 +4,15 @@ dist
 # Original full-resolution photos; web-sized copies live in public/astro/
 AstroPhotos/
 *:Zone.Identifier
+
+# The original resume has a phone number. Only public/Andrew_Johnson_Resume.pdf is published.
+/Andrew_Johnson_Resume.pdf
+
+# Local settings and secrets
+.env
+.env.*
+!.env.example
+
+# Test output
+playwright-report/
+test-results/

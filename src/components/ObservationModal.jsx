@@ -13,7 +13,7 @@ const KIND_META = {
 function Section({ title, children }) {
   return (
     <section className="mt-5">
-      <h4 className="mb-2 font-mono text-xs uppercase tracking-[0.18em] text-accent">{title}</h4>
+      <h3 className="mb-2 font-mono text-xs uppercase tracking-[0.18em] text-accent">{title}</h3>
       {children}
     </section>
   );
@@ -86,8 +86,11 @@ function ProjectBody({ item }) {
           ))}
         </div>
       </Section>
+      {item.note && (
+        <p className="mt-6 rounded-sm border border-warn/30 px-3 py-2 text-[15px] text-ink/90">{item.note}</p>
+      )}
       {(item.repo || item.demo) && (
-        <div className="mt-6 flex flex-wrap gap-2">
+        <div className={`flex flex-wrap gap-2 ${item.note ? 'mt-3' : 'mt-6'}`}>
           {item.repo && (
             <a href={item.repo} target="_blank" rel="noreferrer" className="hud-btn">
               <Github size={13} aria-hidden /> Repository

@@ -32,6 +32,8 @@ export const constellations = {
       star('Alnitak', 'ζ Ori', hms(5, 40, 45.5), dms(-1, 56, 34), 1.77, 'O', 1260),
       star('Saiph', 'κ Ori', hms(5, 47, 45.4), dms(-9, 40, 11), 2.09, 'B', 650),
       star('Mintaka', 'δ Ori', hms(5, 32, 0.4), dms(-0, 17, 57), 2.23, 'O', 1200),
+      star('Hatysa', 'ι Ori', hms(5, 35, 26), dms(-5, 54, 36), 2.77, 'O', 1340),
+      star('Tabit', 'π³ Ori', hms(4, 49, 50.4), dms(6, 57, 41), 3.16, 'F', 26),
       star('Meissa', 'λ Ori', hms(5, 35, 8.3), dms(9, 56, 3), 3.33, 'O', 1100),
     ],
     lines: [
@@ -44,6 +46,8 @@ export const constellations = {
       ['Alnilam', 'Mintaka'],
       ['Alnitak', 'Saiph'],
       ['Mintaka', 'Rigel'],
+      ['Alnilam', 'Hatysa'],
+      ['Bellatrix', 'Tabit'],
     ],
     glows: [{ name: 'M42 Orion Nebula', ra: hms(5, 35, 17), dec: dms(-5, 23, 28), size: 34, tint: 'nebula-3' }],
   },

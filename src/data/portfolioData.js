@@ -16,25 +16,28 @@ export const profile = {
   name: 'Andrew Garrett Johnson',
   initials: 'AGJ',
   callsign: 'OBS-AGJ',
-  title: 'CS @ Tennessee Tech · Math Minor',
-  location: 'Cookeville, TN / Knoxville, TN',
-  // Observatory "site" shown in the HUD. Approximate, Cookeville TN.
-  site: { name: 'Cookeville, TN', lat: 36.16, lon: -85.5 },
+  title: 'New-Grad Software Engineer · B.S. CS, Tennessee Tech',
+  location: 'Knoxville, TN',
+  // Observatory "site" shown in the HUD. City level only, Knoxville TN.
+  site: { name: 'Knoxville, TN', lat: 35.96, lon: -83.92 },
   email: 'andrewjohnson11235@gmail.com',
   /*
    * Contact form delivery (GitHub Pages has no server, so a form-to-email
-   * service relays messages to `email`). Paste a Web3Forms access key
-   * (https://web3forms.com, free, no account) or switch provider to
-   * 'formspree' and use a Formspree form ID. Leave `key` empty and the form
-   * opens the visitor's mail app instead.
+   * service relays messages to `email`). The Web3Forms access key comes from
+   * the VITE_WEB3FORMS_KEY environment variable: a repository secret in CI, or
+   * .env.local on your machine. Without it the form opens the visitor's mail
+   * app instead. The key still ends up in the public bundle, as any
+   * browser-side form key does; it can only send mail to the owner.
    */
-  contact: { provider: 'web3forms', key: '001a0331-aa6c-47de-b3f3-e86c64e44647' },
+  contact: { provider: 'web3forms', key: import.meta.env.VITE_WEB3FORMS_KEY || '' },
   links: {
     github: 'https://github.com/drew-1618',
     linkedin: 'https://www.linkedin.com/in/andrew-garrett-j',
   },
+  // Lives in /public. This copy has no phone number; keep it that way.
+  resume: `${import.meta.env.BASE_URL}Andrew_Johnson_Resume.pdf`,
   summary:
-    'Computer Science student (Mathematics minor) at Tennessee Tech with two co-op rotations at Adtran across software test automation and technical solutions engineering. I like work that sits where software meets hardware: networks, embedded radios, CI pipelines, and the occasional night under a dark sky.',
+    'B.S. in Computer Science from Tennessee Tech (December 2026, minor in Mathematics), looking for new-grad software engineering roles. I was Scrum Master and a lead contributor on a five-person senior design team, completed two co-op rotations at Adtran, and now evaluate AI-generated code as a freelancer. I like work where software meets systems: web platforms, networks, CI pipelines, and the occasional night under a dark sky.',
 };
 
 /*
@@ -54,7 +57,7 @@ export const sectors = [
     key: 'projects',
     name: 'Sector Alpha',
     subtitle: 'The Stellar Nursery',
-    description: 'Featured engineering & software projects.',
+    description: 'Software projects: web platforms, infrastructure and AI tooling.',
     constellation: 'Orion',
     modalKind: 'project',
     icon: 'Sparkles',
@@ -65,7 +68,7 @@ export const sectors = [
     key: 'experience',
     name: 'Sector Beta',
     subtitle: 'Orbital Logs',
-    description: 'Professional experience, co-ops & roles.',
+    description: 'Professional experience: freelance, co-ops and tutoring.',
     constellation: 'Taurus',
     modalKind: 'role',
     icon: 'Orbit',
@@ -107,40 +110,168 @@ export const sectors = [
   },
 ];
 
+/*
+ * Order matters: the featured projects are the ones on the resume and show
+ * first; the rest are listed under "More projects". `note` is an optional
+ * plain-text line shown with the project (private repo, how it was built…).
+ * Keep the wording in step with the resume and claim nothing beyond it.
+ */
 export const projects = [
   {
-    id: 'gocandidit',
+    id: 'bridging-hope',
     star: 'Betelgeuse',
     targetId: 'AGJ-0001',
+    title: 'Bridging Hope',
+    context: 'Senior Design · Scrum Master & Lead Contributor',
+    classification: ['Full-Stack', 'Multi-Tenant', 'Team of Five'],
+    timeline: { start: 'Spring 2026', end: 'Fall 2026' },
+    summary:
+      'A multi-tenant platform for food pantries and pop-up clinics, built by a five-person senior design team.',
+    description:
+      'Bridging Hope is a web platform that food pantries and pop-up clinics share, with each organization kept separate from the others. I was Scrum Master and a lead contributor on the five-person senior design team that built it with React, Node.js/Express and MariaDB.',
+    architecture: [
+      'Built the clinic events module, with volunteer sign-up and withdrawal.',
+      'Built responsive UI from shared components.',
+      'Audited and fixed organization-isolation and authentication flaws.',
+      'Built the CI pipeline with Playwright, route and integration tests.',
+      'Rehearsed and ran the production migration and deploy.',
+    ],
+    metrics: [
+      { label: 'Role', value: 'Scrum Master' },
+      { label: 'Team', value: '5 people' },
+      { label: 'Tenancy', value: 'Multi-tenant' },
+      { label: 'Testing', value: 'Playwright + CI' },
+    ],
+    stack: ['React', 'Node.js', 'Express', 'MariaDB', 'Playwright', 'CI'],
+    repo: null,
+    demo: null,
+    note: 'Private repository. Details on request.',
+    featured: true,
+  },
+  {
+    id: 'home-server',
+    star: 'Rigel',
+    targetId: 'AGJ-0002',
+    title: 'Self-Hosted Home Server',
+    context: 'Personal Project',
+    classification: ['Linux', 'Self-Hosting', 'Networking'],
+    timeline: { start: 'Fall 2026', end: null },
+    summary:
+      'A T2 MacBook Pro converted into a headless Ubuntu LTS server running Dockerized services, reachable only over a private network.',
+    description:
+      'I converted a T2 MacBook Pro into a headless Ubuntu LTS server, working around the limits of the T2 hardware. It runs Pi-hole DNS, Uptime Kuma monitoring and a live Glances/Homepage dashboard in Docker, and it hosts an AI-assisted system-design tutor. Nothing on it is exposed to the public internet.',
+    architecture: [
+      'Pi-hole DNS, Uptime Kuma and a live Glances/Homepage dashboard, all in Docker.',
+      'Tailscale, key-only SSH and ufw give three devices remote access with no public exposure.',
+      'ntfy phone alerts for outages and overheating.',
+      'Weekly backups, synced daily to a second machine.',
+      'System-design tutor on the Gemini API that generates lessons incrementally from the System Design Primer, with login protection, rate limiting and automated backups.',
+    ],
+    metrics: [
+      { label: 'OS', value: 'Ubuntu LTS' },
+      { label: 'Remote Access', value: '3 devices' },
+      { label: 'Public Exposure', value: 'None' },
+      { label: 'Backups', value: 'Weekly + daily sync' },
+    ],
+    stack: ['Ubuntu', 'Docker', 'Tailscale', 'Pi-hole', 'Uptime Kuma', 'ufw', 'ntfy', 'Gemini API'],
+    repo: null,
+    demo: null,
+    note: 'Private system, so there is no repository or demo link. Details on request.',
+    featured: true,
+  },
+  {
+    id: 'qsg-synthesizer',
+    star: 'Bellatrix',
+    targetId: 'AGJ-0003',
+    title: 'QSG Synthesizer',
+    context: 'Personal Project',
+    classification: ['AI Tooling', 'API', 'Telecom'],
+    timeline: { start: 'Fall 2026', end: null },
+    summary:
+      'A FastAPI service that compares telecom quick-start guides and datasheets and produces a usability battlecard.',
+    description:
+      'QSG Synthesizer reads telecom quick-start guides and datasheets and turns them into a side-by-side usability battlecard. It uses Anthropic or Gemini models when an API key is set, and a deterministic parser when one is not, so it works either way.',
+    architecture: [
+      'Installation Friction Index that scores how hard each guide is to follow.',
+      'Normalized spec comparison across products.',
+      'Markdown and PDF export of the finished battlecard.',
+      'Eval harness that checks output against hand-written readings, with tests in CI.',
+      'Dockerized releases, currently v0.3.0.',
+    ],
+    metrics: [
+      { label: 'Version', value: 'v0.3.0' },
+      { label: 'Models', value: 'Anthropic or Gemini' },
+      { label: 'No API Key', value: 'Deterministic parser' },
+      { label: 'Export', value: 'Markdown + PDF' },
+    ],
+    stack: ['Python', 'FastAPI', 'Docker', 'CI', 'Anthropic API', 'Gemini API'],
+    repo: 'https://github.com/drew-1618/qsg-synthesizer',
+    demo: null,
+    note: 'Built with the help of AI coding assistants.',
+    featured: true,
+  },
+  {
+    id: 'gocandidit',
+    star: 'Saiph',
+    targetId: 'AGJ-0004',
     title: 'GoCandidIt',
     context: 'Personal Project',
     classification: ['Full-Stack', 'Desktop', 'AI Integration'],
     timeline: { start: 'Summer 2026', end: null },
     summary:
-      'A multi-platform resume builder with an Electron desktop client and a dynamic web frontend, backed by an AI content pipeline.',
+      'A multi-platform resume builder with an Electron desktop client and a dynamic web frontend.',
     description:
-      'GoCandidIt is a resume builder that runs as both an Electron desktop app and a web app against one shared backend. A Node.js + Express API persists resumes in SQLite, ships as a Docker container, and calls out to AI APIs over REST endpoints to generate content tailored to a specific job posting. Local authentication scopes state per user and keeps a full version history of every resume.',
+      'GoCandidIt is a resume builder with an Electron desktop client and a dynamic web frontend. The backend is Node.js, Express and SQLite, containerized with Docker, and it calls AI APIs to generate tailored resume content.',
     architecture: [
-      'Electron desktop client and dynamic web frontend sharing a single REST API.',
-      'Node.js + Express service layer backed by SQLite, containerised with Docker.',
-      'AI APIs integrated via RESTful endpoints to automate tailored content generation.',
-      'Local authentication managing per-user state and resume version history.',
+      'Electron desktop client and dynamic web frontend.',
+      'Node.js, Express and SQLite backend, containerized with Docker.',
+      'AI APIs integrated through RESTful endpoints to automate tailored content generation.',
+      'Local authentication to manage state and resume version history.',
     ],
     metrics: [
       { label: 'Clients', value: 'Desktop + Web' },
-      { label: 'Persistence', value: 'SQLite' },
-      { label: 'Deploy', value: 'Docker' },
+      { label: 'Database', value: 'SQLite' },
+      { label: 'Container', value: 'Docker' },
       { label: 'History', value: 'Versioned' },
     ],
-    stack: ['Electron', 'Node.js', 'Express', 'SQLite', 'Docker', 'REST', 'AI APIs'],
+    stack: ['Electron', 'Node.js', 'Express', 'SQLite', 'Docker', 'AI APIs'],
     repo: 'https://github.com/drew-1618/gocandidit',
     demo: null,
     featured: true,
   },
   {
+    id: 'netops-mcp',
+    star: 'Alnilam',
+    targetId: 'AGJ-0005',
+    title: 'NetOps MCP Server',
+    context: 'Personal Project',
+    classification: ['AI Tooling', 'Networking', 'Diagnostics'],
+    timeline: { start: 'September 2026', end: null },
+    summary:
+      'A Model Context Protocol server that gives LLM clients like Claude Desktop structured, bottom-up network diagnostics across OSI layers 1–3.',
+    description:
+      'NetOps MCP lets an AI assistant troubleshoot a network the way an engineer would: from the physical link up, instead of jumping to conclusions. It exposes active probes (ping, gateway and Wi-Fi telemetry, DNS resolution) as MCP tools, serves standards-based triage runbooks as MCP resources, and provides a triage prompt that walks the model through a disciplined layer-by-layer sequence. Running inside WSL2, it reaches across the Hyper-V boundary into Windows host binaries (netsh.exe, route.exe) to read physical Wi-Fi signal, link rate and default-gateway state that Linux tools can\'t see.',
+    architecture: [
+      'Full MCP primitive coverage: tools (run_ping, get_gateway_telemetry, get_wifi_telemetry, resolve_dns, lookup_remediation, create_incident_ticket, query_incident_history), runbook resources and a triage_network prompt.',
+      'WSL2 host-boundary traversal into Windows netsh.exe / route.exe for physical-layer telemetry.',
+      'Defensive input validation against command chaining and option injection, with hard timeouts on every subprocess call.',
+      'SQLite persistence for triage incidents that degrades gracefully on I/O failure.',
+    ],
+    metrics: [
+      { label: 'OSI Layers', value: 'L1–L3' },
+      { label: 'MCP Tools', value: '7' },
+      { label: 'Primitives', value: 'Tools · Resources · Prompts' },
+      { label: 'Client', value: 'Claude Desktop' },
+    ],
+    stack: ['Python', 'MCP', 'Pydantic', 'dnspython', 'SQLite', 'WSL2', 'uv'],
+    repo: 'https://github.com/drew-1618/netops-mcp',
+    demo: null,
+    featured: false,
+  },
+  {
     id: 'range-sentinel',
-    star: 'Rigel',
-    targetId: 'AGJ-0002',
+    star: 'Alnitak',
+    targetId: 'AGJ-0006',
     title: 'Range Sentinel',
     context: 'Collaborative Project',
     classification: ['IoT', 'Embedded', 'Long-Range Radio'],
@@ -164,12 +295,12 @@ export const projects = [
     stack: ['ESP32', 'LoRa', 'LittleFS', 'HTML', 'Bootstrap', 'JavaScript'],
     repo: 'https://github.com/RangeSentinel/RangeSentinel_Firmware',
     demo: null,
-    featured: true,
+    featured: false,
   },
   {
     id: 'kmeans-palette',
-    star: 'Bellatrix',
-    targetId: 'AGJ-0003',
+    star: 'Mintaka',
+    targetId: 'AGJ-0007',
     title: 'K-Means Color Palette Generator',
     context: 'Personal Project',
     classification: ['Machine Learning', 'Computer Vision', 'Unsupervised'],
@@ -197,8 +328,8 @@ export const projects = [
   },
   {
     id: 'net-degradation-sim',
-    star: 'Saiph',
-    targetId: 'AGJ-0004',
+    star: 'Hatysa',
+    targetId: 'AGJ-0008',
     title: 'Network Degradation Simulator',
     context: 'Adtran Hackathon Project',
     classification: ['Networking', 'Simulation', 'Visualization'],
@@ -224,38 +355,9 @@ export const projects = [
     featured: false,
   },
   {
-    id: 'netops-mcp',
-    star: 'Alnilam',
-    targetId: 'AGJ-0005',
-    title: 'NetOps MCP Server',
-    context: 'Personal Project',
-    classification: ['AI Tooling', 'Networking', 'Diagnostics'],
-    timeline: { start: 'September 2026', end: null },
-    summary:
-      'A Model Context Protocol server that gives LLM clients like Claude Desktop structured, bottom-up network diagnostics across OSI layers 1–3.',
-    description:
-      'NetOps MCP lets an AI assistant troubleshoot a network the way an engineer would: from the physical link up, instead of jumping to conclusions. It exposes active probes (ping, gateway and Wi-Fi telemetry, DNS resolution) as MCP tools, serves standards-based triage runbooks as MCP resources, and provides a triage prompt that walks the model through a disciplined layer-by-layer sequence. Running inside WSL2, it reaches across the Hyper-V boundary into Windows host binaries (netsh.exe, route.exe) to read physical Wi-Fi signal, link rate and default-gateway state that Linux tools can\'t see.',
-    architecture: [
-      'Full MCP primitive coverage: tools (run_ping, get_gateway_telemetry, get_wifi_telemetry, resolve_dns, lookup_remediation, create_incident_ticket), runbook resources and a triage_network prompt.',
-      'WSL2 host-boundary traversal into Windows netsh.exe / route.exe for physical-layer telemetry.',
-      'Defensive input validation against command chaining and option injection, with hard timeouts on every subprocess call.',
-      'SQLite persistence for triage incidents that degrades gracefully on I/O failure.',
-    ],
-    metrics: [
-      { label: 'OSI Layers', value: 'L1–L3' },
-      { label: 'MCP Tools', value: '6' },
-      { label: 'Primitives', value: 'Tools · Resources · Prompts' },
-      { label: 'Client', value: 'Claude Desktop' },
-    ],
-    stack: ['Python', 'MCP', 'Pydantic', 'dnspython', 'SQLite', 'WSL2', 'uv'],
-    repo: 'https://github.com/drew-1618/netops-mcp',
-    demo: null,
-    featured: true,
-  },
-  {
     id: 'weather-app',
-    star: 'Alnitak',
-    targetId: 'AGJ-0006',
+    star: 'Meissa',
+    targetId: 'AGJ-0009',
     title: 'Cookeville Weather App',
     context: 'Personal Project',
     classification: ['Web App', 'PWA', 'Live Data'],
@@ -283,8 +385,8 @@ export const projects = [
   },
   {
     id: 'star-data-viz',
-    star: 'Mintaka',
-    targetId: 'AGJ-0007',
+    star: 'Tabit',
+    targetId: 'AGJ-0010',
     title: 'Star Data Visualization',
     context: 'Guided Project · freeCodeCamp',
     classification: ['Data Analysis', 'Astronomy', 'Visualization'],
@@ -310,7 +412,24 @@ export const projects = [
   },
 ];
 
+/* Keep Adtran entries general: no customers, part names or internal findings. */
 export const experience = [
+  {
+    id: 'dataannotation',
+    star: 'Alcyone',
+    missionId: 'MSN-2026-C',
+    org: 'DataAnnotation',
+    role: 'AI Code Evaluator (Freelance)',
+    location: 'Remote',
+    start: 'August 2026',
+    end: 'Present',
+    summary: 'Testing and evaluating code written by frontier AI models.',
+    impact: [
+      'Write coding prompts that test edge cases and instruction-following in Python and JavaScript.',
+      'Evaluate frontier-model code for correctness and efficiency, documenting bugs with clear rationales.',
+    ],
+    tools: ['Python', 'JavaScript', 'Code Review'],
+  },
   {
     id: 'adtran-solutions',
     star: 'Aldebaran',
@@ -320,15 +439,13 @@ export const experience = [
     location: 'Huntsville, AL',
     start: 'May 2026',
     end: 'August 2026',
-    summary:
-      'Customer-facing lab engineering: reproducing field issues, standing up orchestration platforms, and evaluating device coverage.',
+    summary: 'Lab engineering: deploying device-management platforms and staging Linux test environments.',
     impact: [
-      'Reverse-engineered a complex, non-standard switch CLI to configure port flows, flowpoint shapers, and policers, successfully reproducing and troubleshooting a customer SFP auto-negotiation issue.',
-      'Deployed Oktopus on Ubuntu and optimized the system messaging architecture by migrating the MQTT broker to Eclipse Mosquitto for low-latency device orchestration.',
-      'Staged enterprise cloud platforms on bare-metal Rocky Linux servers using KVM and SSH for customer lab testing.',
-      'Authored NPI documentation and conducted comparative SDG coverage testing to evaluate device performance.',
+      'Deployed the Oktopus device-management platform on Ubuntu, using Eclipse Mosquitto as the MQTT broker.',
+      'Staged lab environments on Rocky Linux servers with KVM virtualization.',
+      'Configured network switches and traffic policies for lab testing.',
     ],
-    tools: ['Oktopus', 'MQTT', 'Eclipse Mosquitto', 'Ubuntu', 'Rocky Linux', 'KVM', 'SSH', 'SFP / Switch CLI'],
+    tools: ['Oktopus', 'MQTT', 'Eclipse Mosquitto', 'Ubuntu', 'Rocky Linux', 'KVM'],
   },
   {
     id: 'adtran-swdev',
@@ -339,15 +456,13 @@ export const experience = [
     location: 'Huntsville, AL',
     start: 'August 2025',
     end: 'December 2025',
-    summary:
-      'Test automation and CI/CD engineering for traffic policing and QoS features on carrier networking gear.',
+    summary: 'Test automation and CI/CD for quality-of-service (QoS) features on networking equipment.',
     impact: [
-      'Developed automated test scenarios using Python and Behave to validate traffic policing and QoS functionality.',
-      'Optimized the test execution process by implementing a dynamic tagging system, allowing developers to isolate specific feature tests and significantly reduce execution time.',
-      'Diagnosed and resolved complex integration issues, including a byte-count discrepancy on aggregation switches, by identifying and mitigating root-cause vendor hardware constraints.',
-      'Enhanced CI/CD reliability by upgrading Jenkins pipelines and Bash scripts to support automated firmware version detection and backward compatibility.',
+      'Developed automated test scenarios in Python and Behave to validate QoS functionality.',
+      'Implemented a dynamic tagging system that lets developers run only the tests for a specific feature.',
+      'Upgraded Jenkins pipelines and Bash scripts to support automated firmware version detection and backward compatibility.',
     ],
-    tools: ['Python', 'Behave', 'Jenkins', 'Groovy', 'Bash', 'QoS / Policing'],
+    tools: ['Python', 'Behave', 'Jenkins', 'Groovy', 'Bash', 'QoS'],
   },
   {
     id: 'pstcc-tutor',
@@ -358,16 +473,16 @@ export const experience = [
     location: 'Knoxville, TN',
     start: 'January 2025',
     end: 'May 2025',
-    summary: 'Tutoring C++, data structures, algorithms and calculus.',
+    summary: 'Tutoring in C++, data structures, algorithms and calculus.',
     impact: [
-      'Guided students in C++, data structures, algorithms, and calculus, adapting teaching methods for student needs.',
-      'Conducted real-time virtual code reviews to identify common sticking points and strengthen students’ debugging methodologies, enhancing their problem-solving abilities.',
-      'Provided technical guidance on low-level data manipulation and troubleshooting, helping students resolve logic errors related to direct memory access.',
+      'Guided students in C++, data structures, algorithms and calculus, adapting teaching methods to each student.',
+      'Conducted live virtual code reviews to find common sticking points and strengthen students’ debugging.',
     ],
     tools: ['C++', 'Data Structures', 'Algorithms', 'Calculus'],
   },
 ];
 
+/* Only skills that a listed project, role or the resume supports. */
 export const skills = [
   {
     id: 'languages',
@@ -376,62 +491,60 @@ export const skills = [
     band: 'B',
     items: [
       { name: 'Python' },
-      { name: 'C++' },
       { name: 'JavaScript' },
-      { name: 'R' },
-      { name: 'SQL', note: 'MySQL · SQLite' },
-      { name: 'Bash' },
-      { name: 'Groovy' },
       { name: 'HTML/CSS' },
+      { name: 'SQL', note: 'MariaDB · MySQL · SQLite' },
+      { name: 'C++' },
+      { name: 'Bash' },
+      { name: 'R' },
+      { name: 'Groovy' },
     ],
   },
   {
     id: 'frameworks',
     star: 'Castor',
-    group: 'Frameworks & Backend',
+    group: 'Frameworks',
     band: 'V',
     items: [
+      { name: 'React' },
       { name: 'Node.js' },
       { name: 'Express' },
+      { name: 'FastAPI' },
       { name: 'Electron' },
-      { name: 'Behave', note: 'BDD testing' },
-      { name: 'MySQL' },
-      { name: 'SQLite' },
       { name: 'Bootstrap' },
-      { name: 'REST APIs' },
+      { name: 'Behave', note: 'BDD testing' },
+    ],
+  },
+  {
+    id: 'tools',
+    star: 'Alhena',
+    group: 'Tools',
+    band: 'R',
+    items: [
+      { name: 'Claude Code' },
+      { name: 'Gemini CLI' },
+      { name: 'Git' },
+      { name: 'GitHub Actions' },
+      { name: 'Docker' },
+      { name: 'Linux', note: 'Ubuntu · Rocky' },
+      { name: 'Playwright' },
+      { name: 'Jenkins' },
+      { name: 'Tailscale' },
     ],
   },
   {
     id: 'systems',
-    star: 'Alhena',
-    group: 'Hardware/Embedded & Systems',
-    band: 'R',
+    star: 'Mebsuta',
+    group: 'Also Used in Projects',
+    band: 'I',
     items: [
       { name: 'ESP32' },
       { name: 'LoRa' },
-      { name: 'LittleFS' },
-      { name: 'Linux', note: 'Ubuntu · Rocky' },
-      { name: 'KVM' },
-      { name: 'SSH' },
       { name: 'MQTT', note: 'Eclipse Mosquitto' },
-      { name: 'Docker' },
-      { name: 'Jenkins' },
-      { name: 'Git / GitHub' },
-      { name: 'Vim' },
-      { name: 'VS Code' },
-    ],
-  },
-  {
-    id: 'data',
-    star: 'Mebsuta',
-    group: 'Data Science/AI',
-    band: 'I',
-    items: [
+      { name: 'KVM' },
+      { name: 'Model Context Protocol' },
       { name: 'scikit-learn' },
-      { name: 'K-Means / Clustering' },
       { name: 'Jupyter' },
-      { name: 'RStudio' },
-      { name: 'AI API Integration' },
     ],
   },
   {
@@ -676,10 +789,10 @@ export const education = [
     location: 'Cookeville, TN',
     degree: 'Bachelor of Science in Computer Science',
     concentration: 'Minor in Mathematics',
-    gpa: '3.86',
+    gpa: '3.84',
     start: null,
-    end: 'Expected December 2026',
-    honors: [],
+    end: 'December 2026',
+    honors: ['Magna Cum Laude', 'National Society of Leadership and Success'],
     milestones: [],
   },
   {
@@ -689,10 +802,10 @@ export const education = [
     location: 'Knoxville, TN',
     degree: 'Associate of Science in Computer Science',
     concentration: null,
-    gpa: '3.92',
+    gpa: '3.88',
     start: null,
     end: 'May 2024',
-    honors: ['Phi Theta Kappa Honor Society'],
+    honors: ['Magna Cum Laude', 'Phi Theta Kappa Honor Society'],
     milestones: [
       { label: 'TNCIS Study Abroad — Greece', date: '2023' },
       { label: 'TNCIS Study Abroad — The Alps', date: '2024' },

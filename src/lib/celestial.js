@@ -1,4 +1,7 @@
-import * as THREE from 'three';
+// Only the maths, straight from three's source: importing 'three' here would pull the
+// whole renderer into the first download. The scene itself is loaded lazily (see App).
+import { Vector3 } from 'three/src/math/Vector3.js';
+import { clamp, degToRad, radToDeg } from 'three/src/math/MathUtils.js';
 
 /* ── Deterministic randomness ─────────────────────────────────────────────── */
 
@@ -37,8 +40,8 @@ const DSO_DEFAULT_LY = 3000;
 
 export function raDecToDirection(ra, dec) {
   const a = (ra / 24) * Math.PI * 2;
-  const d = THREE.MathUtils.degToRad(dec);
-  return new THREE.Vector3(-Math.cos(d) * Math.sin(a), Math.sin(d), -Math.cos(d) * Math.cos(a));
+  const d = degToRad(dec);
+  return new Vector3(-Math.cos(d) * Math.sin(a), Math.sin(d), -Math.cos(d) * Math.cos(a));
 }
 
 export function skyRadius(ly = DSO_DEFAULT_LY) {
@@ -50,12 +53,12 @@ export function raDecToPosition(ra, dec, ly) {
 }
 
 /* Ecliptic longitude (degrees) → equatorial RA (hours) / Dec (degrees), J2000 obliquity. */
-const OBLIQUITY = THREE.MathUtils.degToRad(23.4393);
+const OBLIQUITY = degToRad(23.4393);
 export function eclipticToRaDec(lambdaDeg) {
-  const l = THREE.MathUtils.degToRad(lambdaDeg);
+  const l = degToRad(lambdaDeg);
   let ra = Math.atan2(Math.sin(l) * Math.cos(OBLIQUITY), Math.cos(l));
   if (ra < 0) ra += Math.PI * 2;
-  return { ra: (ra / (Math.PI * 2)) * 24, dec: THREE.MathUtils.radToDeg(Math.asin(Math.sin(OBLIQUITY) * Math.sin(l))) };
+  return { ra: (ra / (Math.PI * 2)) * 24, dec: radToDeg(Math.asin(Math.sin(OBLIQUITY) * Math.sin(l))) };
 }
 
 /*
@@ -94,7 +97,7 @@ export function buildSky(sectors, catalog, itemsFor, contextNames = []) {
 
   sectors.forEach((sector) => {
     const con = catalog[sector.constellation];
-    const centerDir = new THREE.Vector3();
+    const centerDir = new Vector3();
     con.stars.forEach((s) => centerDir.add(raDecToDirection(s.ra, s.dec)));
     centerDir.normalize();
     const center = centerDir.clone().multiplyScalar(300);
@@ -176,7 +179,7 @@ export function buildSky(sectors, catalog, itemsFor, contextNames = []) {
     sky.sectors[sector.id] = {
       // Everything that should be in frame when the sector is viewed (far-flung items like M13 excepted).
       points: [...stars, ...background]
-        .filter((st) => raDecToDirection(st.ra, st.dec).angleTo(centerDir) <= THREE.MathUtils.degToRad(FRAMING_RADIUS_DEG))
+        .filter((st) => raDecToDirection(st.ra, st.dec).angleTo(centerDir) <= degToRad(FRAMING_RADIUS_DEG))
         .map((st) => st.position),
       center: center.toArray(),
       ra: centerRaDec.ra,
@@ -195,7 +198,7 @@ export function buildSky(sectors, catalog, itemsFor, contextNames = []) {
     .filter((n) => catalog[n])
     .map((n) => {
       const con = catalog[n];
-      const centerDir = new THREE.Vector3();
+      const centerDir = new Vector3();
       con.stars.forEach((s) => centerDir.add(raDecToDirection(s.ra, s.dec)));
       const { ra } = directionToRaDec(centerDir.normalize());
       const minDec = Math.min(...con.stars.map((s) => s.dec));
@@ -232,7 +235,7 @@ export function buildSky(sectors, catalog, itemsFor, contextNames = []) {
 
 /* ── Camera poses ─────────────────────────────────────────────────────────── */
 
-const UP = new THREE.Vector3(0, 1, 0);
+const UP = new Vector3(0, 1, 0);
 const NO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
 
 /*
@@ -245,14 +248,14 @@ const NO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
  * centre rather than the screen's.
  */
 export function framePose({ center, points = [], minExtent = 6, insets = NO_INSETS, aspect = 16 / 9, fov = 50, margin = 1.12, minDistance = 30, maxDistance = 900 }) {
-  const c = new THREE.Vector3(...center);
+  const c = new Vector3(...center);
   const dir = c.clone().normalize();
-  const right = new THREE.Vector3().crossVectors(dir, UP).normalize();
-  const up = new THREE.Vector3().crossVectors(right, dir).normalize();
+  const right = new Vector3().crossVectors(dir, UP).normalize();
+  const up = new Vector3().crossVectors(right, dir).normalize();
 
   let hx = minExtent;
   let hy = minExtent;
-  const d = new THREE.Vector3();
+  const d = new Vector3();
   points.forEach((p) => {
     d.set(...p).sub(c);
     hx = Math.max(hx, Math.abs(d.dot(right)));
@@ -269,9 +272,16 @@ export function framePose({ center, points = [], minExtent = 6, insets = NO_INSE
   const cx = (x0 + x1) / 2;
   const cy = (y0 + y1) / 2;
 
-  const tanV = Math.tan(THREE.MathUtils.degToRad(fov / 2));
+  const tanV = Math.tan(degToRad(fov / 2));
   const tanH = tanV * aspect;
-  const distance = THREE.MathUtils.clamp(Math.max(hx / (hw * tanH), hy / (hh * tanV)) * margin, minDistance, maxDistance);
+  let fit = Math.max(hx / (hw * tanH), hy / (hh * tanV)) * margin;
+  // Perspective pushes points nearer than the centre outwards (Tabit, at 26 ly, in Orion), so back off until they fit too.
+  points.forEach((p) => {
+    d.set(...p).sub(c);
+    const needed = Math.max(Math.abs(d.dot(right)) / (hw * tanH), Math.abs(d.dot(up)) / (hh * tanV));
+    fit = Math.max(fit, needed * margin - d.dot(dir));
+  });
+  const distance = clamp(fit, minDistance, maxDistance);
 
   const position = c.clone().sub(dir.clone().multiplyScalar(distance));
   const target = c
@@ -283,8 +293,8 @@ export function framePose({ center, points = [], minExtent = 6, insets = NO_INSE
 
 /* All-sky overview framing every sector. */
 export function homePose(sky, view = {}) {
-  const dir = new THREE.Vector3();
-  Object.values(sky.sectors).forEach((s) => dir.add(new THREE.Vector3(...s.center).normalize()));
+  const dir = new Vector3();
+  Object.values(sky.sectors).forEach((s) => dir.add(new Vector3(...s.center).normalize()));
   return framePose({ center: dir.normalize().multiplyScalar(300).toArray(), points: sky.allPoints, fov: 60, margin: 1.06, ...view });
 }
 
@@ -307,11 +317,11 @@ export function itemPose(starPosition, view = {}) {
  * Which constellation is at the centre of the view: the one with a star
  * closest to the view direction, if within `maxDeg`. Returns its name or null.
  */
-const _view = new THREE.Vector3();
+const _view = new Vector3();
 export function constellationInView(camera, fields, maxDeg = 22) {
   camera.getWorldDirection(_view);
   let best = null;
-  let bestAngle = THREE.MathUtils.degToRad(maxDeg);
+  let bestAngle = degToRad(maxDeg);
   fields.forEach((f) =>
     f.dirs.forEach((d) => {
       const a = _view.angleTo(d);
@@ -325,11 +335,11 @@ export function constellationInView(camera, fields, maxDeg = 22) {
 }
 
 /* Angle (degrees) between the view direction and the direction from the camera to `point`. */
-const _toPoint = new THREE.Vector3();
+const _toPoint = new Vector3();
 export function angleToPoint(camera, point) {
   camera.getWorldDirection(_view);
   _toPoint.set(...point).sub(camera.position);
-  return THREE.MathUtils.radToDeg(_view.angleTo(_toPoint));
+  return radToDeg(_view.angleTo(_toPoint));
 }
 
 /* ── Sky coordinates ──────────────────────────────────────────────────────── */
@@ -339,11 +349,11 @@ export function directionToRaDec(dir) {
   const d = dir.clone().normalize();
   let ra = (Math.atan2(-d.x, -d.z) / (Math.PI * 2)) * 24;
   if (ra < 0) ra += 24;
-  const dec = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(d.y, -1, 1)));
+  const dec = radToDeg(Math.asin(clamp(d.y, -1, 1)));
   return { ra, dec };
 }
 
-const _ndc = new THREE.Vector3();
+const _ndc = new Vector3();
 /* RA/Dec under a normalised-device-coordinate point for the given camera. */
 export function ndcToRaDec(x, y, camera) {
   _ndc.set(x, y, 0.5).unproject(camera).sub(camera.position);
