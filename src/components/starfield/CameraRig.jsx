@@ -7,6 +7,9 @@ import * as THREE from 'three';
  * Planetarium-style camera, like a telescope on a GoTo mount:
  *   scroll / pinch    zoom by changing the field of view (FOV), toward the
  *                     point under the cursor / between the fingers.
+ *   touchpad          two-finger scroll looks around; pinch zooms. Browsers
+ *                     don't say which device sent a wheel event, so
+ *                     `isTouchpadWheel` guesses, once per gesture.
  *   drag              look around from where you stand; the sky tracks the
  *                     pointer 1:1 at any zoom, with a little momentum.
  *   shift- or right-drag   orbit around the current target to see the real
@@ -23,6 +26,7 @@ const ZOOM_SPEED = 0.0012; // per wheel delta unit, exponential
 const ORBIT_SPEED = 0.005; // radians per pixel
 const MAX_ELEVATION = THREE.MathUtils.degToRad(88);
 const INERTIA_DECAY = 6; // per second
+const WHEEL_GESTURE_GAP = 250; // ms of wheel silence that ends a gesture
 const KEY_LOOK_SPEED = 0.6; // fields of view per second
 const KEY_ORBIT_SPEED = 0.9; // radians per second
 const KEY_RAMP = 8; // per second; how quickly held keys reach full speed
@@ -32,6 +36,17 @@ const ARROWS = {
   ArrowUp: { az: 0, el: 1 },
   ArrowDown: { az: 0, el: -1 },
 };
+
+/*
+ * A touchpad sends pixel deltas, often sideways ones, and in Chrome/Safari its
+ * legacy wheelDeltaY is exactly -3× deltaY; a mouse notch is 120 vs ~100 (or
+ * line-mode deltas in Firefox). Smooth-scrolling mice can still pass as touchpads.
+ */
+function isTouchpadWheel(e) {
+  if (e.deltaMode !== 0) return false;
+  if (e.deltaX !== 0) return true;
+  return Boolean(e.wheelDeltaY) && Math.abs(e.wheelDeltaY + 3 * e.deltaY) < 1.5;
+}
 
 /* Arrow keys belong to whatever has focus when it uses them: form fields, the
  * detail modal (prev/next) and scrollable panels. */
@@ -143,6 +158,7 @@ export default function CameraRig({ pose, reducedMotion, onSlewChange, cameraRef
     const pointers = new Map(); // pointerId → { x, y }
     let drag = null; // { mode, lastX, lastY, lastT }
     let pinch = null; // { dist, fov }
+    let wheel = { touchpad: false, lastT: -Infinity }; // the current wheel gesture
 
     const toNdc = (x, y) => {
       const r = el.getBoundingClientRect();
@@ -208,6 +224,19 @@ export default function CameraRig({ pose, reducedMotion, onSlewChange, cameraRef
     const onWheel = (e) => {
       e.preventDefault();
       if (slewing.current) return;
+      const now = performance.now();
+      if (now - wheel.lastT > WHEEL_GESTURE_GAP) wheel = { touchpad: false, lastT: now };
+      wheel.lastT = now;
+      // A touchpad pinch arrives as a ctrl+wheel; anything else from a touchpad looks around.
+      // Once a gesture reads as touchpad it stays one, so a flick can't switch to zoom halfway.
+      if (!e.ctrlKey && (wheel.touchpad || isTouchpadWheel(e))) {
+        wheel.touchpad = true;
+        velocity.current = { az: 0, el: 0 };
+        // Scroll the view across the sky, like scrolling a page: fingers up looks down.
+        const k = radPerPx();
+        turn(-e.deltaX * k, -e.deltaY * k, 'look');
+        return;
+      }
       zoomAnchor.current = toNdc(e.clientX, e.clientY);
       const delta = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
       targetFov.current = THREE.MathUtils.clamp(targetFov.current * Math.exp(delta * ZOOM_SPEED), MIN_FOV, MAX_FOV);
