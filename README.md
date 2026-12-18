@@ -10,11 +10,12 @@ npm run build    # production build → dist/
 npm run preview  # serve the build at http://localhost:4173/astro-port/
 ```
 
-## Tests
+## Lint and tests
 
 ```bash
 npx playwright install chromium   # once
-npm run build && npx playwright test
+npm run lint
+npm run build && npm test
 ```
 
 The tests in `tests/` run against the production build: every sector on desktop, phone and landscape, private projects without links, the text fallback, the resume download, and WCAG A/AA checks in both color themes. They block the contact form's service, so they never send a message.
